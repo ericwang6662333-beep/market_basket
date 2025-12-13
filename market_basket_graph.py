@@ -1,4 +1,6 @@
 import itertools
+import pandas as pd
+
 
 class MarketBasketGraph:
     def __init__(self):
@@ -6,7 +8,6 @@ class MarketBasketGraph:
 
     def add_transaction(self, transaction):
         unique_items = list(set(transaction))
-
         for item_a, item_b in itertools.combinations(unique_items, 2):
             self._add_edge(item_a, item_b)
 
@@ -50,33 +51,41 @@ class MarketBasketGraph:
             return self.graph[item_a][item_b]
         return 0
 
-# --- Example Usage ---
+
 if __name__ == "__main__":
-    transactions = [
-        ['Bread', 'Milk'],
-        ['Bread', 'Diapers', 'Beer', 'Eggs'],
-        ['Milk', 'Diapers', 'Beer', 'Cola'],
-        ['Bread', 'Milk', 'Diapers', 'Beer'],
-        ['Bread', 'Milk', 'Diapers', 'Cola']
-    ]
+    csv_file = 'Supermarket_dataset_PAI.csv'
+
+    try:
+        df = pd.read_csv(csv_file)
+        df.columns = df.columns.str.strip()
+        transactions = df.groupby(['Member_number', 'Date'])['itemDescription'].apply(list).tolist()
+        print(f"Successfully processed {len(transactions)} transactions.")
+
+    except FileNotFoundError:
+        print(f"Error: File '{csv_file}' not found.")
+        exit()
+    except Exception as e:
+        print(f"An error occurred: {e}")
+        exit()
 
     market = MarketBasketGraph()
     print("Initializing Market Graph...")
-    print(f"Loading {len(transactions)} transactions...")
+
     for t in transactions:
         market.add_transaction(t)
-    print("Data loaded successfully!")
+
+    print(f"Graph built successfully. Total nodes: {len(market.graph)}")
 
     while True:
         print("\n" + "=" * 40)
         print("   MARKET BASKET ANALYSIS TOOL")
         print("=" * 40)
+
         user_input = input("Enter an item to get recommendations (or 'q' to quit): ").strip()
 
         if user_input.lower() == 'q':
-            print("Exiting program.")
             break
-        print(f"\nSearching recommendations for '{user_input}'...")
+
         recommendations = market.get_recommendations(user_input)
 
         if recommendations:
@@ -84,4 +93,4 @@ if __name__ == "__main__":
             for item, freq in recommendations:
                 print(f"  -> Customers who buy '{user_input}' also buy '{item}' (Frequency: {freq})")
         else:
-            print(f"No recommendations found. (Item '{user_input}' not in database or has no pairs)")
+            print(f"No recommendations found for '{user_input}'.")
